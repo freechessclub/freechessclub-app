@@ -1,4 +1,6 @@
-import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { nativeFicsSocket } from './fics-socket-plugin';
 
 // Only the transport changes on Android. Session and Parser use this same
 // interface on the web, Electron, and Android.
@@ -13,25 +15,6 @@ export interface FicsSocket {
   close(): void;
 }
 
-interface SocketEvent {
-  type: 'open' | 'message' | 'error' | 'close';
-  data?: string;
-  code?: number;
-  reason?: string;
-  wasClean?: boolean;
-}
-
-interface NativeSocketPlugin {
-  addListener(name: 'available', listener: (event: { id: string }) => void): Promise<PluginListenerHandle>;
-  connect(options: { id: string }): Promise<void>;
-  authenticated(options: { id: string }): Promise<void>;
-  send(options: { id: string; data: string }): Promise<void>;
-  close(options: { id: string }): Promise<void>;
-  dispose(options: { id: string }): Promise<void>;
-  drain(options: { id: string }): Promise<{ events: SocketEvent[]; more: boolean }>;
-}
-
-const nativeSocket = registerPlugin<NativeSocketPlugin>('FicsSocket');
 let nextId = 0;
 
 class AndroidFicsSocket implements FicsSocket {
@@ -51,17 +34,17 @@ class AndroidFicsSocket implements FicsSocket {
   }
 
   private async start() {
-    this.listener = await nativeSocket.addListener('available', ({ id }) => {
+    this.listener = await nativeFicsSocket.addListener('available', ({ id }) => {
       if(id === this.id) void this.drain();
     });
-    await nativeSocket.connect({ id: this.id });
+    await nativeFicsSocket.connect({ id: this.id });
     // Also drain after connect so early native events cannot be lost.
     await this.drain();
   }
 
   authenticated() {
     if(this.readyState !== 1) return;
-    this.operations = this.operations.then(() => nativeSocket.authenticated({ id: this.id }))
+    this.operations = this.operations.then(() => nativeFicsSocket.authenticated({ id: this.id }))
       .catch(() => this.fail());
   }
 
@@ -72,14 +55,14 @@ class AndroidFicsSocket implements FicsSocket {
     let binary = '';
     for(const byte of bytes) binary += String.fromCharCode(byte);
     const encoded = btoa(binary);
-    this.operations = this.operations.then(() => nativeSocket.send({ id: this.id, data: encoded }))
+    this.operations = this.operations.then(() => nativeFicsSocket.send({ id: this.id, data: encoded }))
       .catch(() => this.fail());
   }
 
   close() {
     if(this.readyState >= 2) return;
     this.readyState = 2;
-    this.operations = this.operations.then(() => nativeSocket.close({ id: this.id }))
+    this.operations = this.operations.then(() => nativeFicsSocket.close({ id: this.id }))
       .catch(() => this.fail());
   }
 
@@ -90,7 +73,7 @@ class AndroidFicsSocket implements FicsSocket {
     try {
       while(this.needsDrain && this.readyState !== 3) {
         this.needsDrain = false;
-        const batch = await nativeSocket.drain({ id: this.id });
+        const batch = await nativeFicsSocket.drain({ id: this.id });
         this.needsDrain ||= batch.more;
         for(const event of batch.events) {
           if(this.readyState === 3) break;
@@ -132,7 +115,7 @@ class AndroidFicsSocket implements FicsSocket {
   private finish(code: number, reason: string, wasClean: boolean) {
     this.readyState = 3;
     void this.listener?.remove().catch(() => { /* Already torn down. */ });
-    void nativeSocket.dispose({ id: this.id }).catch(() => { /* Bridge may have been destroyed. */ });
+    void nativeFicsSocket.dispose({ id: this.id }).catch(() => { /* Bridge may have been destroyed. */ });
     this.onclose?.({ code, reason, wasClean });
   }
 }

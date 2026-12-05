@@ -2,21 +2,11 @@
 // Use of this source code is governed by a GPL-style
 // license that can be found in the LICENSE file.
 
-import { registerPlugin } from '@capacitor/core';
-import type { PluginListenerHandle } from '@capacitor/core';
+import { nativeFicsSocket } from './fics-socket-plugin';
+import type { AndroidNotificationAction } from './fics-socket-plugin';
 import * as Utils from './utils';
 
-export type AndroidNotificationTarget = {
-  kind: 'chat' | 'game' | 'offers';
-  user?: string;
-  gameId?: number;
-  offerId?: number;
-};
-
-export type AndroidNotificationAction = {
-  actionId: string;
-  target: AndroidNotificationTarget;
-};
+export type { AndroidNotificationAction, AndroidNotificationTarget } from './fics-socket-plugin';
 
 type AndroidAppIntegrationCallbacks = {
   isSessionActive: () => boolean;
@@ -24,13 +14,6 @@ type AndroidAppIntegrationCallbacks = {
   onResume: (shouldReconnect: boolean) => void | Promise<void>;
   closeTopOverlay: () => boolean;
 };
-
-interface NativeNotificationPlugin {
-  configureNotifications(options: {enabled: boolean}): Promise<void>;
-  addListener(event: 'notificationAction', listener: (action: AndroidNotificationAction) => void): Promise<PluginListenerHandle>;
-}
-
-const NativeNotifications = registerPlugin<NativeNotificationPlugin>('FicsSocket');
 
 let ForegroundService = null;
 let foregroundServiceActive = false;
@@ -135,7 +118,7 @@ export async function configureAndroidNotifications(enabled: boolean) {
   if(!Utils.isAndroidCapacitor())
     return;
   try {
-    await NativeNotifications.configureNotifications({enabled});
+    await nativeFicsSocket.configureNotifications({enabled});
     if(enabled)
       await requestAndroidNotificationPermission();
   }
@@ -153,7 +136,7 @@ export async function initAndroidNotifications(
 
   androidNotificationsInitialized = true;
   try {
-    await NativeNotifications.addListener('notificationAction', onNotificationAction);
+    await nativeFicsSocket.addListener('notificationAction', onNotificationAction);
     await configureAndroidNotifications(enabled);
   }
   catch(error) {
