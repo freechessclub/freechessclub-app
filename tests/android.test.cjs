@@ -24,19 +24,24 @@ function loadModule(name, imports, globals = {}) {
   return exports;
 }
 
-test('Android notification settings and native tap events are bridged without JS posting', async () => {
+test('Android notifications and transport share one FicsSocket registration', async () => {
   const calls = [];
+  const registrations = [];
   let listener;
   let callback;
+  const core = { registerPlugin: name => {
+    registrations.push(name);
+    return {
+      configureNotifications: async options => calls.push(options.enabled),
+      addListener: async (event, handler) => { assert.equal(event, 'notificationAction'); listener = handler; }
+    };
+  } };
+  const plugin = loadModule('fics-socket-plugin.ts', { '@capacitor/core': core });
+  loadModule('fics-socket.ts', { '@capacitor/core': core, './fics-socket-plugin': plugin });
   const api = loadModule('android.ts', {
     './utils': { isAndroidCapacitor: () => true, logError: (...args) => { throw new Error(args.join(' ')); } },
-    '@capacitor/core': { registerPlugin: name => {
-      assert.equal(name, 'FicsSocket');
-      return {
-        configureNotifications: async options => calls.push(options.enabled),
-        addListener: async (event, handler) => { assert.equal(event, 'notificationAction'); listener = handler; }
-      };
-    } },
+    '@capacitor/core': core,
+    './fics-socket-plugin': plugin,
     '@capacitor/local-notifications': { LocalNotifications: {
       checkPermissions: async () => ({ display: 'granted' })
     } }
@@ -47,6 +52,7 @@ test('Android notification settings and native tap events are bridged without JS
   listener(action);
   assert.equal(callback, action);
   await api.configureAndroidNotifications(false);
+  assert.deepEqual(registrations, ['FicsSocket']);
   assert.deepEqual(calls, [true, false]);
   assert.equal(api.showAndroidNotification, undefined);
 });
@@ -54,7 +60,7 @@ test('Android notification settings and native tap events are bridged without JS
 test('web notification configuration never calls native APIs', async () => {
   const api = loadModule('android.ts', {
     './utils': { isAndroidCapacitor: () => false },
-    '@capacitor/core': { registerPlugin: () => new Proxy({}, {get: () => assert.fail('Native API on web')}) }
+    './fics-socket-plugin': { nativeFicsSocket: new Proxy({}, { get: () => assert.fail('Native API on web') }) }
   });
   await api.initAndroidNotifications(true, () => {});
   await api.configureAndroidNotifications(false);
@@ -203,9 +209,9 @@ function nativeSocketFixture({ android = true } = {}) {
   class BrowserSocket { constructor(url) { this.url = url; } }
   const { createFicsSocket } = loadModule('fics-socket.ts', {
     '@capacitor/core': {
-      Capacitor: { isNativePlatform: () => android, getPlatform: () => android ? 'android' : 'web' },
-      registerPlugin: () => native
-    }
+      Capacitor: { isNativePlatform: () => android, getPlatform: () => android ? 'android' : 'web' }
+    },
+    './fics-socket-plugin': { nativeFicsSocket: native }
   }, { WebSocket: BrowserSocket, Blob, Uint8Array, DOMException, btoa, atob });
   return {
     createFicsSocket, native, sent, disposed, listeners,
