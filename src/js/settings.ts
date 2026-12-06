@@ -2,6 +2,9 @@ import { isMobile } from './utils';
 
 const deviceMemory = (navigator as any).deviceMemory || 4; // GB
 
+export type LegalMovesStyle = 'none' | 'dots';
+export type LastMoveStyle = 'none' | 'highlight' | 'arrow';
+
 export const settings = {
   /** Main settings */
   
@@ -36,8 +39,6 @@ export const settings = {
   lobbyViewMode: 'list',
   // toggle for automatically showing new slide-down notifications or notifications in chat channels
   notificationsToggle: true,
-  // toggle for showing highlights/graphics on the board
-  highlightsToggle: true,
   // toggle for keeping the screen awake while playing
   wakelockToggle: true,
   // toggle for Android foreground service
@@ -80,6 +81,13 @@ export const settings = {
   timestampToggle: true,
   // toggle for creating separate chat tabs instead of displaying messages in the console
   chattabsToggle: true,
+
+  /** Appearance settings */
+
+  // style for displaying legal move indicators on the board
+  legalMovesStyle: 'dots' as LegalMovesStyle,
+  // style for displaying the last move on the board
+  lastMoveStyle: 'highlight' as LastMoveStyle,
 
   /** History settings */
 

@@ -1195,6 +1195,24 @@ html, body {
   color: var(--bs-secondary-color, #6c757d);
 }
 
+.settings-segmented-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.settings-control-label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.settings-segmented-control .btn-group .btn {
+  min-width: 4.25rem;
+}
+
 .settings-shortcuts-layout {
   min-height: 0;
 }
