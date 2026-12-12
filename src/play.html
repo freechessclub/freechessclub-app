@@ -1421,18 +1421,6 @@
                 <div class="form-group row">
                   <div class="col">
                     <div class="form-check form-switch">
-                      <input class="form-check-input" type="checkbox" role="switch" id="highlights-toggle" checked>
-                      <label class="form-check-label" for="highlights-toggle"><span id="highlights-toggle-icon" class="fa-solid fa-arrows-spin dropdown-icon" aria-hidden="false"></span>Board Highlights
-                        <svg class="ms-1 info-icon settings-info-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Board Highlights" data-description="Shows board graphics such as highlights and move indicators." role="button" aria-label="Board Highlights help"><use href="#icon-info"/></svg>
-                      </label>
-                      <div class="settings-toggle-help">Shows move highlights, and other board graphics.</div>
-                    </div>
-                  </div>
-                  <div class="col"></div>
-                </div>
-                <div class="form-group row">
-                  <div class="col">
-                    <div class="form-check form-switch">
                       <input class="form-check-input" type="checkbox" role="switch" id="timestamp-toggle" checked>
                       <label class="form-check-label" for="timestamp-toggle"><span id="timestamp-toggle-icon" class="fa-regular fa-clock dropdown-icon" aria-hidden="false"></span>Timestamp
                         <svg class="ms-1 info-icon settings-info-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Timestamp" data-description="Displays the time beside each chat message." role="button" aria-label="Timestamp help"><use href="#icon-info"/></svg>
@@ -1488,7 +1476,7 @@
               </div>
 
               <div class="tab-pane fade" id="settings-appearance" role="tabpanel" aria-labelledby="settings-appearance-tab" tabindex="0">
-                <div class="form-group row">
+                <div class="form-group row settings-option-row">
                   <div class="col">
                     <div class="form-check form-switch">
                       <input class="form-check-input" type="checkbox" role="switch" id="piece-glyphs-toggle" checked>
@@ -1498,12 +1486,55 @@
                       <div class="settings-toggle-help">Shows chess piece symbols in the move list notation.</div>
                     </div>
                   </div>
-                  <div class="col"></div>
+                  <div class="col" id="textsize-control">
+                    <div class="settings-option">
+                      <div class="settings-option-header">
+                        <label class="settings-control-label" for="textsize-range">
+                          <span class="fa-solid fa-text-height dropdown-icon" aria-hidden="false"></span>Chat Text Size
+                          <svg class="ms-1 info-icon settings-info-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Chat Text Size" data-description="Adjusts the text size used in chat messages." role="button" aria-label="Chat Text Size help"><use href="#icon-info"/></svg>
+                        </label>
+                        <input type="range" class="form-range" value="1" min="0.8" max="1.4" step="0.2" id="textsize-range">
+                      </div>
+                      <div class="settings-toggle-help">Adjusts the text size used in chat messages.</div>
+                    </div>
+                  </div>
                 </div>
-                <div class="form-group row mt-1">
-                  <div class="col d-flex" id="textsize-control">
-                    <input type="range" class="custom-range me-2" value="1" min="0.8" max="1.4" step="0.2" id="textsize-range">
-                    <label for="textsize-range">Chat Text Size</label>
+                <div class="form-group row settings-option-row">
+                  <div class="col">
+                    <div class="settings-option">
+                      <div class="settings-option-header">
+                        <span class="settings-control-label">
+                          <span class="fa-solid fa-circle-dot dropdown-icon" aria-hidden="false"></span>Legal Moves
+                          <svg class="ms-1 info-icon settings-info-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Legal Moves" data-description="Shows dots on legal destination squares when a piece is selected." role="button" aria-label="Legal Moves help"><use href="#icon-info"/></svg>
+                        </span>
+                        <div class="btn-group btn-group-sm settings-segmented-group" role="group" aria-label="Legal Moves">
+                          <input type="radio" class="btn-check" name="legal-moves-style" id="legal-moves-none" value="none" autocomplete="off">
+                          <label class="btn btn-outline-secondary" for="legal-moves-none">None</label>
+                          <input type="radio" class="btn-check" name="legal-moves-style" id="legal-moves-dots" value="dots" autocomplete="off" checked>
+                          <label class="btn btn-outline-secondary" for="legal-moves-dots">Dots</label>
+                        </div>
+                      </div>
+                      <div class="settings-toggle-help">Shows legal destination indicators when moving pieces.</div>
+                    </div>
+                  </div>
+                  <div class="col">
+                    <div class="settings-option">
+                      <div class="settings-option-header">
+                        <span class="settings-control-label">
+                          <span class="fa-solid fa-arrow-right dropdown-icon" aria-hidden="false"></span>Last Move
+                          <svg class="ms-1 info-icon settings-info-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Last Move" data-description="Displays the most recent move on the board as highlighted squares, an arrow, or hidden." role="button" aria-label="Last Move help"><use href="#icon-info"/></svg>
+                        </span>
+                        <div class="btn-group btn-group-sm settings-segmented-group" role="group" aria-label="Last Move">
+                          <input type="radio" class="btn-check" name="last-move-style" id="last-move-none" value="none" autocomplete="off">
+                          <label class="btn btn-outline-secondary" for="last-move-none">None</label>
+                          <input type="radio" class="btn-check" name="last-move-style" id="last-move-highlight" value="highlight" autocomplete="off" checked>
+                          <label class="btn btn-outline-secondary" for="last-move-highlight">Highlight</label>
+                          <input type="radio" class="btn-check" name="last-move-style" id="last-move-arrow" value="arrow" autocomplete="off">
+                          <label class="btn btn-outline-secondary" for="last-move-arrow">Arrow</label>
+                        </div>
+                      </div>
+                      <div class="settings-toggle-help">Shows the last played move on the board.</div>
+                    </div>
                   </div>
                 </div>
                 <div class="form-group row">

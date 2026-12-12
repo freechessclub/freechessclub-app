@@ -127,6 +127,7 @@ let oldEngineMemory: number;
 let oldPlayComputerType: string = 'Standard';
 let bestMoveBrush = 'yellow';
 let prevBestMoveBrush = 'purple';
+const lastMoveBrush = 'lastMove';
 let lastOpponent: string = ''; // The opponent of the current or last game played 
 let prevSizeCategory = null;
 let layout = Layout.Desktop;
@@ -3273,19 +3274,31 @@ function hitClock(game: Game, bSetClocks = false) {
 /** GAME BOARD FUNCTIONS **/
 
 function createBoard(element: any): any {
+  const showLegalMoves = settings.legalMovesStyle === 'dots';
   return Chessground(element[0], {
     disableContextMenu: true,
+    drawable: {
+      brushes: {
+        [lastMoveBrush]: { key: 'lm', color: '#0088cc', opacity: 0.9, lineWidth: 10 },
+      } as any
+    },
     movable: {
+      showDests: showLegalMoves,
       events: {
         after: movePiece,
         afterNewPiece: movePiece,
       }
     },
     premovable: {
+      showDests: showLegalMoves,
       events: {
         set: preMovePiece,
         unset: unsetPremove,
       }
+    },
+    highlight: {
+      lastMove: settings.lastMoveStyle === 'highlight',
+      check: true,
     },
     predroppable: {
       events: {
@@ -3297,6 +3310,22 @@ function createBoard(element: any): any {
       select: squareSelected
     },
   });
+}
+
+function updateLastMoveArrow(game: Game, move: any) {
+  const existingShapes = game.board.state.drawable.autoShapes || [];
+  const filteredShapes = existingShapes.filter(shape => shape.brush !== lastMoveBrush);
+  const showArrow = !game.setupBoard && settings.lastMoveStyle === 'arrow' && Boolean(move?.to);
+  if(!showArrow && filteredShapes.length === existingShapes.length)
+    return;
+  if(showArrow) {
+    filteredShapes.unshift({
+      orig: move.from || move.to, // For drops (e.g. crazyhouse), draw a circle on the destination square
+      dest: move.to,
+      brush: lastMoveBrush
+    });
+  }
+  game.board.setAutoShapes(filteredShapes);
 }
 
 export function updateBoard(game: Game, playMove = false, setBoard = true, animate = true) {
@@ -3332,9 +3361,9 @@ export function updateBoard(game: Game, playMove = false, setBoard = true, anima
 
   const categorySupported = SupportedCategories.includes(game.category);
 
-  if(move && move.from && move.to)
+  if(!game.setupBoard && move && move.from && move.to)
     game.board.set({ lastMove: [move.from, move.to] });
-  else if(move && move.to)
+  else if(!game.setupBoard && move && move.to)
     game.board.set({ lastMove: [move.to] });
   else
     game.board.set({ lastMove: false });
@@ -3357,11 +3386,12 @@ export function updateBoard(game: Game, playMove = false, setBoard = true, anima
     turnColor = color;
   }
 
+  const showLegalMoves = settings.legalMovesStyle === 'dots';
   let movable: any = {};
   movable = {
     color: movableColor,
     dests,
-    showDests: settings.highlightsToggle,
+    showDests: showLegalMoves,
     rookCastle: game.category === 'wild/fr',
     free: game.setupBoard || !categorySupported
   };
@@ -3369,20 +3399,25 @@ export function updateBoard(game: Game, playMove = false, setBoard = true, anima
   game.board.set({
     turnColor,
     movable,
+    premovable: {
+      showDests: showLegalMoves
+    },
     draggable: {
       deleteOnDropOff: game.setupBoard
     },
     highlight: {
-      lastMove: settings.highlightsToggle,
-      check: settings.highlightsToggle,
+      lastMove: settings.lastMoveStyle === 'highlight',
+      check: true,
       custom: squareClasses
     },
     predroppable: { enabled: game.category === 'crazyhouse' || game.category === 'bughouse' },
     check: !game.setupBoard && /[+#]/.test(move?.san) ? color : false,
     blockTouchScroll: game.isPlaying(),
     autoCastle: !game.setupBoard && (categorySupported || game.category === 'atomic'),
-    drawable: { enabled: !game.premoves.length } 
+    drawable: { enabled: !game.premoves.length }
   });
+
+  updateLastMoveArrow(game, move);
 
   showCapturedMaterial(game);
   showOpeningName(game);
@@ -9686,8 +9721,21 @@ function initSettings() {
   settings.notificationsToggle = (storage.get('notifications') !== 'false');
   $('#notifications-toggle').prop('checked', settings.notificationsToggle);
 
-  settings.highlightsToggle = (storage.get('highlights') !== 'false');
-  $('#highlights-toggle').prop('checked', settings.highlightsToggle);
+  const legacyHighlightsDisabled = (storage.get('highlights') === 'false');
+
+  const storedLegalMoves = storage.get('legal-moves-style');
+  if(storedLegalMoves === 'none' || storedLegalMoves === 'dots')
+    settings.legalMovesStyle = storedLegalMoves;
+  else if(legacyHighlightsDisabled)
+    settings.legalMovesStyle = 'none';
+  $(`input[name="legal-moves-style"][value="${settings.legalMovesStyle}"]`).prop('checked', true);
+
+  const storedLastMove = storage.get('last-move-style');
+  if(storedLastMove === 'none' || storedLastMove === 'highlight' || storedLastMove === 'arrow')
+    settings.lastMoveStyle = storedLastMove;
+  else if(legacyHighlightsDisabled)
+    settings.lastMoveStyle = 'none';
+  $(`input[name="last-move-style"][value="${settings.lastMoveStyle}"]`).prop('checked', true);
 
   settings.wakelockToggle = (storage.get('wakelock') !== 'false');
   $('#wakelock-toggle').prop('checked', settings.wakelockToggle);
@@ -9805,10 +9853,24 @@ $('#autopromote-toggle').on('click', () => {
   storage.set('autopromote', String(settings.autoPromoteToggle));
 });
 
-$('#highlights-toggle').on('click', () => {
-  settings.highlightsToggle = !settings.highlightsToggle;
-  updateBoard(games.focused, false, false);
-  storage.set('highlights', String(settings.highlightsToggle));
+$('input[name="legal-moves-style"]').on('change', function() {
+  const value = $(this).val();
+  if(value !== 'none' && value !== 'dots')
+    return;
+  settings.legalMovesStyle = value;
+  for(const g of games)
+    updateBoard(g, false, false);
+  storage.set('legal-moves-style', value);
+});
+
+$('input[name="last-move-style"]').on('change', function() {
+  const value = $(this).val();
+  if(value !== 'none' && value !== 'highlight' && value !== 'arrow')
+    return;
+  settings.lastMoveStyle = value;
+  for(const g of games)
+    updateBoard(g, false, false);
+  storage.set('last-move-style', value);
 });
 
 $('#wakelock-toggle').on('click', () => {
