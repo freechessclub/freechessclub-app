@@ -592,6 +592,7 @@ async function onDeviceReady() {
   credential = new CredentialStorage();
   const hasInvite = hasInviteParams();
   const hasSharedGame = hasSharedGameParams();
+  activeSessionOnLoad = hasInvite || hasSharedGame ? null : getOtherActiveSession();
   const autoConnect = !hasInvite && !activeSessionOnLoad;
 
   if(settings.rememberMeToggle) {
